@@ -4,13 +4,47 @@
 #include "select.h"
 
 /* Prints str with spaces replaced by underscores without heap allocation */
-void
+static void
 print_clean(const char *str)
 {
-	for (int i = 0; str[i] != '\0'; i++) {
+	for (size_t i = 0; str[i] != '\0'; i++) {
 		putchar(str[i] == ' ' ? '_' : str[i]);
 	}
 }
+
+static int
+starts_with(const char *a, const char *b)
+{
+	return strncmp(a, b, strlen(b)) == 0;
+}
+
+static void
+dprint(const char *name, int clean_out)
+{
+	if (!clean_out) {
+		printf("[" RED "+" RESET "] Definite identification: "
+		       RED "%s" RESET "\n", name);
+	} else {
+		print_clean(name);
+		printf(" 100.00\n");
+	}
+}
+
+static const struct {
+	const char *prefix;
+	const char *name;
+} definite_prefixes[] = {
+	{"$P",     "Wordpress hash"},
+	{"$1$",    "MD5 crypt(3)"},
+	{"$5$",    "SHA256 crypt(3)"},
+	{"$6$",    "SHA512 crypt(3)"},
+	{"$apr1$", "APR1"},
+	{"$H$",    "phpBB"},
+	{"sha1$",  "SHA1 Django"},
+	{"$2y$",   "PHP password_hash"},
+};
+
+#define NDEFINITE (sizeof(definite_prefixes) / sizeof(definite_prefixes[0]))
 
 /* charsets:
  * a = numbers & lowercase letters only
@@ -18,10 +52,9 @@ print_clean(const char *str)
  * c = includes '/'
  * d = begins with '0x0'
  * e = includes uppercase letters */
-#define NHASHES (int)(sizeof(hashes) / sizeof(hashes[0]))
 static const struct {
 	const char *name;
-	short length;
+	size_t length;
 	char charset;
 	double likelihood;
 } hashes[] = {
@@ -92,25 +125,26 @@ static const struct {
 	{"DES Crypt",               13,  'e', 100},
 };
 
+#define NHASHES (sizeof(hashes) / sizeof(hashes[0]))
+
 static int
 matchcmp(const void *p0, const void *p1)
 {
-	double a = hashes[*(const int *)p0].likelihood;
-	double b = hashes[*(const int *)p1].likelihood;
+	double a = hashes[*(const size_t *)p0].likelihood;
+	double b = hashes[*(const size_t *)p1].likelihood;
 
 	/* Avoid double-to-int truncation on fractional differences */
 	return (a < b) - (a > b);
 }
 
 void
-sel(int length, const char *charset, int clean_out)
+sel(size_t length, char charset, int clean_out)
 {
-	int i;
-	int nmatch = 0;
-	int matches[NHASHES];
+	size_t nmatch = 0;
+	size_t matches[NHASHES];
 
-	for (i = 0; i < NHASHES; i++) {
-		if (hashes[i].length == length && hashes[i].charset == *charset) {
+	for (size_t i = 0; i < NHASHES; i++) {
+		if (hashes[i].length == length && hashes[i].charset == charset) {
 			matches[nmatch++] = i;
 		}
 	}
@@ -119,9 +153,9 @@ sel(int length, const char *charset, int clean_out)
 
 	if (!clean_out) printf("Possible results:\n\n");
 
-	for (i = 0; i < nmatch; i++) {
+	for (size_t i = 0; i < nmatch; i++) {
 		if (!clean_out) {
-			printf("[" RED "%d" RESET "] %s - " RED "%.2f%%" RESET "\n",
+			printf("[" RED "%zu" RESET "] %s - " RED "%.2f%%" RESET "\n",
 			       i + 1, hashes[matches[i]].name,
 			       hashes[matches[i]].likelihood);
 		} else {
@@ -132,22 +166,34 @@ sel(int length, const char *charset, int clean_out)
 }
 
 void
-list(void)
+definite(const char *string, size_t length, int co)
 {
-	int i;
-	printf("\nHash-id supports:\n\n");
-	for (i = 0; i < NHASHES; i++) {
-		puts(hashes[i].name);
+	if (length == 0)
+		return;
+
+	for (size_t i = 0; i < NDEFINITE; i++) {
+		if (starts_with(string, definite_prefixes[i].prefix)) {
+			dprint(definite_prefixes[i].name, co);
+			return;
+		}
 	}
 
-	printf("Wordpress hash\n"
-	       "MD5 crypt(3)\n"
-	       "SHA256 crypt(3)\n"
-	       "SHA512 crypt(3)\n"
-	       "Base64 or Base32\n"
-	       "APR1\n"
-	       "phpBB\n"
-	       "SHA1 Django\n"
-	       "PHP password_hash\n"
-	       "MD5 Joomla (pass:salt)\n");
+	if (string[length - 1] == '=')
+		dprint("Base64 or Base32", co);
+	else if (length == 65 && string[32] == ':')
+		dprint("MD5 Joomla (pass:salt)", co);
+}
+
+void
+list(void)
+{
+	printf("\nHash-id supports:\n\n");
+	for (size_t i = 0; i < NHASHES; i++) {
+		puts(hashes[i].name);
+	}
+	for (size_t i = 0; i < NDEFINITE; i++) {
+		puts(definite_prefixes[i].name);
+	}
+	puts("Base64 or Base32");
+	puts("MD5 Joomla (pass:salt)");
 }
