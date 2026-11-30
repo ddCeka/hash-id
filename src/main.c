@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdbool.h>
 #include <string.h>
 #include <ctype.h>
 #include <readline/history.h>
@@ -21,7 +20,7 @@ hasUpper(const char ch[])
 	return 0;
 }
 
-void
+static void
 banner(void)
 {
 	printf("Hash-id - Hash Identification Program - Version %s\n\n", VERSION);
@@ -45,7 +44,7 @@ dprint(const char *name, int clean_out)
 	}
 }
 
-void
+static void
 definite(const char string[], int length, int co)
 {
 	if (length == 0)
@@ -73,7 +72,7 @@ definite(const char string[], int length, int co)
 		dprint("PHP password_hash", co);
 }
 
-const char *
+static const char *
 charset(const char string[])
 {
 	if (strchr(string, '$') != NULL)
@@ -103,7 +102,7 @@ help(const char *exename)
 	       exename);
 }
 
-void
+static void
 driver(const char *hash, int clean_out)
 {
 	int len = strlen(hash);

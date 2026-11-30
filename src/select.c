@@ -3,8 +3,6 @@
 #include <stdlib.h>
 #include "select.h"
 
-int matchcmp(const void *p0, const void *p1);
-
 /* Prints str with spaces replaced by underscores without heap allocation */
 void
 print_clean(const char *str)
@@ -94,6 +92,16 @@ static const struct {
 	{"DES Crypt",               13,  'e', 100},
 };
 
+static int
+matchcmp(const void *p0, const void *p1)
+{
+	double a = hashes[*(const int *)p0].likelihood;
+	double b = hashes[*(const int *)p1].likelihood;
+
+	/* Avoid double-to-int truncation on fractional differences */
+	return (a < b) - (a > b);
+}
+
 void
 sel(int length, const char *charset, int clean_out)
 {
@@ -121,16 +129,6 @@ sel(int length, const char *charset, int clean_out)
 			printf(" %.2f\n", hashes[matches[i]].likelihood);
 		}
 	}
-}
-
-int
-matchcmp(const void *p0, const void *p1)
-{
-	double a = hashes[*(const int *)p0].likelihood;
-	double b = hashes[*(const int *)p1].likelihood;
-
-	/* Avoid double-to-int truncation on fractional differences */
-	return (a < b) - (a > b);
 }
 
 void
