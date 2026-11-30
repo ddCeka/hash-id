@@ -1,0 +1,46 @@
+name: Build and Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libreadline-dev
+
+      - name: Build debug binary
+        run: |
+          make -C src debug CC=${{ matrix.cc }} DEBUGFLAGS="-Wall -Wextra -Werror -g -O0"
+          file src/hash-id | grep -F "with debug_info"
+          file src/hash-id | grep -F "not stripped"
+
+      - name: Build stripped release binary
+        run: |
+          make -C src release CC=${{ matrix.cc }} CFLAGS="-Wall -Wextra -Werror -O2"
+          file src/hash-id | grep -F "stripped"
+          ! file src/hash-id | grep -F "not stripped"
+
+      - name: Test staged install and uninstall
+        run: |
+          make -C src install DESTDIR=/tmp/hash-id-stage PREFIX=/usr/local
+          test -x /tmp/hash-id-stage/usr/local/bin/hash-id
+          test -f /tmp/hash-id-stage/usr/local/share/man/man1/hash-id.1
+          make -C src uninstall DESTDIR=/tmp/hash-id-stage PREFIX=/usr/local
+
+      - name: Run ASan + UBSan test suite
+        run: |
+          chmod +x test/test.sh
+          make -C src test CC=${{ matrix.cc }}
