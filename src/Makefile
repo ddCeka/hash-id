@@ -1,21 +1,28 @@
 # License: GNU GPL v3.0+
 
-CC      ?= gcc
-CFLAGS  ?= -Wall -Wextra -O2
-LDLIBS  ?= -lreadline
-PREFIX  ?= /usr/local
+CC          ?= gcc
+STRIP       ?= strip
+WARNFLAGS    = -Wall -Wextra
+CFLAGS      ?= $(WARNFLAGS) -O2
+DEBUGFLAGS  ?= $(WARNFLAGS) -g -O0
+LDLIBS      ?= -lreadline
+PREFIX      ?= /usr/local
 
-FILES    = main.c select.c
-HEADERS  = select.h
-BIN      = hash-id
-TEST     = ../test/test.sh
+FILES        = main.c select.c
+HEADERS      = select.h
+BIN          = hash-id
+TEST         = ../test/test.sh
 
-.PHONY: all install uninstall test clean
+.PHONY: all release debug install uninstall test clean
 
-all: $(BIN)
+all: release
 
-$(BIN): $(FILES) $(HEADERS)
+release: $(FILES) $(HEADERS)
 	$(CC) $(CFLAGS) $(FILES) -o $(BIN) $(LDLIBS)
+	$(STRIP) $(BIN)
+
+debug: $(FILES) $(HEADERS)
+	$(CC) $(DEBUGFLAGS) $(FILES) -o $(BIN) $(LDLIBS)
 
 install: $(BIN) $(BIN).1
 	mkdir -p $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share/man/man1
