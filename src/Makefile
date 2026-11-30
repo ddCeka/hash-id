@@ -8,8 +8,9 @@ PREFIX  ?= /usr/local
 FILES    = main.c select.c
 HEADERS  = select.h
 BIN      = hash-id
+TEST     = ../test/test.sh
 
-.PHONY: all install uninstall clean
+.PHONY: all install uninstall test clean
 
 all: $(BIN)
 
@@ -24,6 +25,9 @@ install: $(BIN) $(BIN).1
 
 uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/$(BIN) $(DESTDIR)$(PREFIX)/share/man/man1/$(BIN).1
+
+test: $(FILES) $(HEADERS) $(TEST)
+	CC="$(CC)" $(TEST)
 
 clean:
 	rm -f $(BIN)
