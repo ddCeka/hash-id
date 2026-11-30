@@ -81,7 +81,7 @@ static const struct {
 
 	{"SHA384",                  96,  'a', 100},
 
-	{"Whirpool",                128, 'a', 80.2},
+	{"Whirlpool",               128, 'a', 80.2},
 	{"SHA512",                  128, 'a', 19.8},
 
 	{"FreeBSD nthash",          36,  'b', 100},
@@ -142,14 +142,14 @@ list(void)
 		puts(hashes[i].name);
 	}
 
-	printf("Wordpress hash \n"
-	       "MD5 crypt(3)   \n"
+	printf("Wordpress hash\n"
+	       "MD5 crypt(3)\n"
 	       "SHA256 crypt(3)\n"
 	       "SHA512 crypt(3)\n"
-	       "Base64         \n"
-	       "ARP1           \n"
-	       "phpBB          \n"
-	       "SHA1 Django    \n"
+	       "Base64 or Base32\n"
+	       "APR1\n"
+	       "phpBB\n"
+	       "SHA1 Django\n"
 	       "PHP password_hash\n"
 	       "MD5 Joomla (pass:salt)\n");
 }
