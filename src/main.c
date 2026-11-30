@@ -152,8 +152,15 @@ main(int argc, char *argv[])
 	} else if (strcmp(argv, "-s") == 0) {
 		char buffer[BUFFER_SIZE];
 		while (fgets(buffer, sizeof(buffer), stdin) != NULL) {
-			/* strcspn handles empty lines and CRLF, unlike strtok */
-			buffer[strcspn(buffer, "\r\n")] = '\0';
+			size_t len = strcspn(buffer, "\r\n");
+			if (buffer[len] == '\0' && !feof(stdin)) {
+				/* Discard overlong line remainder instead of splitting it */
+				int ch;
+				while ((ch = getchar()) != '\n' && ch != EOF)
+					;
+				continue;
+			}
+			buffer[len] = '\0';
 			driver(buffer, 1);
 		}
 	} else if (strcmp(argv, "-v") == 0) {
