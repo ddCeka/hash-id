@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -18,6 +19,16 @@ starts_with(const char *a, const char *b)
 	return strncmp(a, b, strlen(b)) == 0;
 }
 
+static int
+is_hex_str(const char *s, size_t len)
+{
+	for (size_t i = 0; i < len; i++) {
+		if (!isxdigit((unsigned char)s[i]))
+			return 0;
+	}
+	return 1;
+}
+
 static void
 dprint(const char *name, int clean_out)
 {
@@ -30,18 +41,51 @@ dprint(const char *name, int clean_out)
 	}
 }
 
+/* Order more specific prefixes before shorter overlapping ones */
 static const struct {
 	const char *prefix;
 	const char *name;
 } definite_prefixes[] = {
-	{"$P",     "Wordpress hash"},
-	{"$1$",    "MD5 crypt(3)"},
-	{"$5$",    "SHA256 crypt(3)"},
-	{"$6$",    "SHA512 crypt(3)"},
-	{"$apr1$", "APR1"},
-	{"$H$",    "phpBB"},
-	{"sha1$",  "SHA1 Django"},
-	{"$2y$",   "PHP password_hash"},
+	{"$argon2id$",         "Argon2id"},
+	{"$argon2i$",          "Argon2i"},
+	{"$argon2d$",          "Argon2d"},
+	{"argon2$",            "Argon2 (Django)"},
+	{"$2y$",               "bcrypt / PHP password_hash"},
+	{"$2b$",               "bcrypt"},
+	{"$2a$",               "bcrypt"},
+	{"$2x$",               "bcrypt"},
+	{"bcrypt_sha256$$2b$", "bcrypt-SHA256 (Django)"},
+	{"bcrypt$$2b$",        "bcrypt (Django)"},
+	{"$y$",                "yescrypt"},
+	{"$scrypt$",           "scrypt (PHC)"},
+	{"$7$",                "scrypt"},
+	{"scrypt:",            "scrypt (Werkzeug)"},
+	{"$pbkdf2-sha256$",    "PBKDF2-SHA256"},
+	{"$pbkdf2-sha512$",    "PBKDF2-SHA512"},
+	{"pbkdf2_sha256$",     "PBKDF2-SHA256 (Django)"},
+	{"pbkdf2_sha1$",       "PBKDF2-SHA1 (Django)"},
+	{"pbkdf2:sha256:",     "PBKDF2-SHA256 (Werkzeug)"},
+	{"pbkdf2:sha512:",     "PBKDF2-SHA512 (Werkzeug)"},
+	{"SCRAM-SHA-256$",     "SCRAM-SHA-256 (PostgreSQL)"},
+	{"$P",                 "Wordpress hash"},
+	{"$H$",                "phpBB"},
+	{"$S$",                "Drupal 7"},
+	{"$apr1$",             "APR1"},
+	{"$1$",                "MD5 crypt(3)"},
+	{"$md5$",              "MD5 crypt (Sun)"},
+	{"$sha1$",             "SHA1 crypt"},
+	{"$4$",                "SHA256 crypt (Cisco)"},
+	{"$5$",                "SHA256 crypt(3)"},
+	{"$6$",                "SHA512 crypt(3)"},
+	{"$8$",                "PBKDF2-SHA256 (Cisco)"},
+	{"$9$",                "scrypt (Cisco)"},
+	{"$A$",                "MariaDB ed25519"},
+	{"sha1$",              "SHA1 Django"},
+	{"{SSHA256}",          "Salted SHA-256 (LDAP)"},
+	{"{SSHA512}",          "Salted SHA-512 (LDAP)"},
+	{"{SSHA}",             "Salted SHA-1 (LDAP)"},
+	{"{SHA}",              "SHA-1 (LDAP)"},
+	{"{PBKDF2",            "PBKDF2 (LDAP)"},
 };
 
 #define NDEFINITE (sizeof(definite_prefixes) / sizeof(definite_prefixes[0]))
@@ -121,6 +165,7 @@ static const struct {
 
 	{"MSSQL 2005",              54,  'd', 70.16},
 	{"MSSQL 2000",              94,  'd', 29.84},
+	{"MSSQL 2012+",             142, 'd', 100},
 
 	{"DES Crypt",               13,  'e', 100},
 };
@@ -178,10 +223,14 @@ definite(const char *string, size_t length, int co)
 		}
 	}
 
-	if (string[length - 1] == '=')
-		dprint("Base64 or Base32", co);
+	if (length == 41 && string[0] == '*' && is_hex_str(string + 1, 40))
+		dprint("MySQL 4.1+ / MariaDB", co);
+	else if (length == 35 && starts_with(string, "md5") && is_hex_str(string + 3, 32))
+		dprint("PostgreSQL MD5", co);
 	else if (length == 65 && string[32] == ':')
 		dprint("MD5 Joomla (pass:salt)", co);
+	else if (string[length - 1] == '=')
+		dprint("Base64 or Base32", co);
 }
 
 void
@@ -194,6 +243,8 @@ list(void)
 	for (size_t i = 0; i < NDEFINITE; i++) {
 		puts(definite_prefixes[i].name);
 	}
-	puts("Base64 or Base32");
+	puts("MySQL 4.1+ / MariaDB");
+	puts("PostgreSQL MD5");
 	puts("MD5 Joomla (pass:salt)");
+	puts("Base64 or Base32");
 }
