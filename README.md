@@ -8,13 +8,19 @@ Dependencies:
 + readline - `sudo apt install libreadline-dev` for Debian & `sudo pacman -S readline` for Arch
 
 ```sh
-\$ git clone https://github.com/ddCeka/hashid.git && cd hashid/src
-\(make\) sudo make install
+$ git clone https://github.com/ddCeka/hashid.git && cd hashid/src
+$ make
+$ sudo make install
+```
+
+To build an unstripped debug binary (`-g -O0`):
+```sh
+$ make debug
 ```
 
 To run the test suite (requires `gcc` or `clang` with AddressSanitizer support):
 ```sh
-\$ make test
+$ make test
 ```
 
 Usage
@@ -32,7 +38,7 @@ You can exit with `^D` or `^C`.
 
 You can also use scripting mode, which reads hashes from `stdin` and prints plain output to `stdout` without formatting:
 ```sh
-echo "\$hash" | hash-id -s
+echo "$hash" | hash-id -s
 ```
 
 Other flags:
