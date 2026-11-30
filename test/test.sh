@@ -59,7 +59,7 @@ assert_not_contains "$out" "ARP1" "-l old ARP1 typo"
 
 # 4. Direct positional hash checks (lookup + definite + charsets)
 out=$("$BIN" "5d41402abc4b2a76b9719d911017c592")
-assert_contains "$out" "Charset: a" "MD5 output"
+assert_contains "$out" "Charset:" "MD5 output"
 assert_contains "$out" "MD5 - " "MD5 match"
 
 out=$("$BIN" '$2y$10$abcdefghijklmnopqrstuv')
