@@ -1,52 +1,31 @@
-
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 #include "select.h"
 
-#define RED "\x1b[31m"
-#define RESET "\x1b[0m"
+int matchcmp(const void *p0, const void *p1);
 
-void list(void);
-int matchcmp(const void *, const void *);
-void sel(int length, const char *charset, int clean_out);
-char *replace(char *str);
-
-char *
-replace(char *str)
+/* Prints str with spaces replaced by underscores without heap allocation */
+void
+print_clean(const char *str)
 {
-	int len = strlen(str);
-	char *str2 = malloc (sizeof (char) * len);
-	int i;
-
-	for(i = 0; i < len; i++) {	
-		if(str[i] == ' ')
-			str2[i] = '_';
-		else
-			str2[i] = str[i];
+	for (int i = 0; str[i] != '\0'; i++) {
+		putchar(str[i] == ' ' ? '_' : str[i]);
 	}
-
-	return str2;
 }
 
-/* Notes:
-   1. The popularity integer determines how the results are sorted
-   2. It is determined by the number web search results compared
-      to other hashing algorithms with the same characteristics.
-
-   charsets:
-   a = String is made only of numbers & lowercase letters
-   b = string includes a '$'
-   c = string includes a '/'
-   d = string begins with '$0$'
-   e = string includes uppercase letters */
-
-#define NHASHES (int)(sizeof(hashes) / sizeof(hashes[0])) /* array size */
+/* charsets:
+ * a = numbers & lowercase letters only
+ * b = includes '$'
+ * c = includes '/'
+ * d = begins with '0x0'
+ * e = includes uppercase letters */
+#define NHASHES (int)(sizeof(hashes) / sizeof(hashes[0]))
 static const struct {
-    char *name;
-    short length;
-    char charset;
-    double likelihood;
+	const char *name;
+	short length;
+	char charset;
+	double likelihood;
 } hashes[] = {
 	{"CRC16",                   4,   'a', 100},
 
@@ -134,23 +113,24 @@ sel(int length, const char *charset, int clean_out)
 
 	for (i = 0; i < nmatch; i++) {
 		if (!clean_out) {
-			printf("[" RED "%d" RESET "] %s - " RED "%.2f%" RESET "\n",
-		       	       i + 1, hashes[matches[i]].name,
-			hashes[matches[i]].likelihood);
-		} else {
-			printf("%s %.2f\n", replace(hashes[matches[i]].name),
+			printf("[" RED "%d" RESET "] %s - " RED "%.2f%%" RESET "\n",
+			       i + 1, hashes[matches[i]].name,
 			       hashes[matches[i]].likelihood);
+		} else {
+			print_clean(hashes[matches[i]].name);
+			printf(" %.2f\n", hashes[matches[i]].likelihood);
 		}
 	}
 }
 
-/* comparison function for qsort() */
 int
 matchcmp(const void *p0, const void *p1)
 {
-	int m0 = *(int *)p0;
-	int m1 = *(int *)p1;
-	return hashes[m1].likelihood - hashes[m0].likelihood;
+	double a = hashes[*(const int *)p0].likelihood;
+	double b = hashes[*(const int *)p1].likelihood;
+
+	/* Avoid double-to-int truncation on fractional differences */
+	return (a < b) - (a > b);
 }
 
 void
@@ -162,15 +142,14 @@ list(void)
 		puts(hashes[i].name);
 	}
 
-	/* hashes from main.c:definite(); */
-        printf( "Wordpress hash \n"
-	"MD5 crypt(3)   \n"
-	"SHA256 crypt(3)\n"
-	"SHA512 crypt(3)\n"
-	"Base64         \n"
-	"ARP1           \n"
-	"phpBB          \n"
-	"SHA1 Django    \n"
-	"PHP password_hash\n"
-	"MD5 Joomla (pass:salt)\n");
+	printf("Wordpress hash \n"
+	       "MD5 crypt(3)   \n"
+	       "SHA256 crypt(3)\n"
+	       "SHA512 crypt(3)\n"
+	       "Base64         \n"
+	       "ARP1           \n"
+	       "phpBB          \n"
+	       "SHA1 Django    \n"
+	       "PHP password_hash\n"
+	       "MD5 Joomla (pass:salt)\n");
 }
