@@ -8,7 +8,7 @@ Dependencies:
 + readline - `sudo apt install libreadline-dev` for Debian & `sudo pacman -S readline` for Arch
 
 ```sh
-$ git clone https://github.com/ddCeka/hashid.git && cd hashid/src
+$ git clone https://github.com/ddCeka/hash-id.git && cd hash-id/src
 $ make
 $ sudo make install
 ```
