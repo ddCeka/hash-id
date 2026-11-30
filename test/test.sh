@@ -80,9 +80,10 @@ assert_contains "$out" "MD5 44.10" "-s MD5 score"
 assert_contains "$out" "LanManager_Hash 25.67" "-s space replacement"
 assert_contains "$out" "MD5_crypt(3) 100.00" "-s definite score"
 
-# Interactive mode (-i) via stdin pipe + EOF
-out=$(printf '5d41402abc4b2a76b9719d911017c592\n\n' | "$BIN" -i)
+# Interactive mode (-i) via stdin pipe + empty line skip + EOF
+out=$(printf '\n5d41402abc4b2a76b9719d911017c592\n' | "$BIN" -i)
 assert_contains "$out" "hash-id >" "-i prompt"
 assert_contains "$out" "MD5 - " "-i MD5 match"
+assert_not_contains "$out" "Length: [31m0" "-i skips empty input"
 
 printf 'ALL TESTS PASSED (ASan + UBSan clean)\n'
