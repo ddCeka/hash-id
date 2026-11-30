@@ -20,7 +20,7 @@ starts_with(const char *a, const char *b)
 }
 
 static int
-is_hex_str(const char *s, size_t len)
+is_hex_string(const char *s, size_t len)
 {
 	for (size_t i = 0; i < len; i++) {
 		if (!isxdigit((unsigned char)s[i]))
@@ -41,7 +41,7 @@ dprint(const char *name, int clean_out)
 	}
 }
 
-/* Order more specific prefixes before shorter overlapping ones */
+/* Ordered from most specific to shortest prefix so overlapping prefixes match accurately */
 static const struct {
 	const char *prefix;
 	const char *name;
@@ -50,26 +50,22 @@ static const struct {
 	{"$argon2i$",          "Argon2i"},
 	{"$argon2d$",          "Argon2d"},
 	{"argon2$",            "Argon2 (Django)"},
-	{"$2y$",               "bcrypt / PHP password_hash"},
 	{"$2b$",               "bcrypt"},
 	{"$2a$",               "bcrypt"},
 	{"$2x$",               "bcrypt"},
-	{"bcrypt_sha256$$2b$", "bcrypt-SHA256 (Django)"},
+	{"$2y$",               "bcrypt (PHP password_hash)"},
 	{"bcrypt$$2b$",        "bcrypt (Django)"},
+	{"bcrypt_sha256$$2b$", "bcrypt-SHA256 (Django)"},
 	{"$y$",                "yescrypt"},
 	{"$scrypt$",           "scrypt (PHC)"},
-	{"$7$",                "scrypt"},
 	{"scrypt:",            "scrypt (Werkzeug)"},
+	{"$7$",                "scrypt"},
 	{"$pbkdf2-sha256$",    "PBKDF2-SHA256"},
 	{"$pbkdf2-sha512$",    "PBKDF2-SHA512"},
 	{"pbkdf2_sha256$",     "PBKDF2-SHA256 (Django)"},
 	{"pbkdf2_sha1$",       "PBKDF2-SHA1 (Django)"},
 	{"pbkdf2:sha256:",     "PBKDF2-SHA256 (Werkzeug)"},
-	{"pbkdf2:sha512:",     "PBKDF2-SHA512 (Werkzeug)"},
 	{"SCRAM-SHA-256$",     "SCRAM-SHA-256 (PostgreSQL)"},
-	{"$P",                 "Wordpress hash"},
-	{"$H$",                "phpBB"},
-	{"$S$",                "Drupal 7"},
 	{"$apr1$",             "APR1"},
 	{"$1$",                "MD5 crypt(3)"},
 	{"$md5$",              "MD5 crypt (Sun)"},
@@ -77,9 +73,12 @@ static const struct {
 	{"$4$",                "SHA256 crypt (Cisco)"},
 	{"$5$",                "SHA256 crypt(3)"},
 	{"$6$",                "SHA512 crypt(3)"},
-	{"$8$",                "PBKDF2-SHA256 (Cisco)"},
+	{"$8$",                "SHA512 crypt (Cisco)"},
 	{"$9$",                "scrypt (Cisco)"},
-	{"$A$",                "MariaDB ed25519"},
+	{"$A$",                "ed25519 (MariaDB)"},
+	{"$S$",                "Drupal 7"},
+	{"$P$",                "Wordpress hash"},
+	{"$H$",                "phpBB"},
 	{"sha1$",              "SHA1 Django"},
 	{"{SSHA256}",          "Salted SHA-256 (LDAP)"},
 	{"{SSHA512}",          "Salted SHA-512 (LDAP)"},
@@ -102,7 +101,7 @@ static const struct {
 	char charset;
 	double likelihood;
 } hashes[] = {
-	{"CRC16",                   4,   'a', 100},
+	{"CRC16",                   4,   'a', 100.00},
 
 	{"CRC32b",                  8,   'a', 56.84},
 	{"CRC32",                   8,   'a', 22.96},
@@ -111,7 +110,7 @@ static const struct {
 	{"MD5 (half)",              16,  'a', 79.15},
 	{"MySQL 3.2.3",             16,  'a', 20.85},
 
-	{"MD5",                     32,  'a', 44.1},
+	{"MD5",                     32,  'a', 44.10},
 	{"LanManager Hash",         32,  'a', 25.67},
 	{"Windows NT-Hash",         32,  'a', 5.93},
 	{"RIPEMD128",               32,  'a', 4.81},
@@ -140,34 +139,48 @@ static const struct {
 	{"HAVAL192,4",              48,  'a', 17.67},
 	{"HAVAL192,3",              48,  'a', 13.05},
 
-	{"SHA224",                  56,  'a', 27.79},
-	{"HAVAL224,4",              56,  'a', 27.18},
-	{"HAVAL224,3",              56,  'a', 22.81},
-	{"HAVAL224,5",              56,  'a', 22.20},
+	{"SHA224",                  56,  'a', 22.00},
+	{"HAVAL224,4",              56,  'a', 18.00},
+	{"HAVAL224,3",              56,  'a', 15.00},
+	{"HAVAL224,5",              56,  'a', 15.00},
+	{"SHA3-224",                56,  'a', 12.00},
+	{"BLAKE2b-224",             56,  'a', 10.00},
+	{"SHA-512/224",             56,  'a',  8.00},
 
-	{"SHA256",                  64,  'a', 66.07},
-	{"GOST Hash",               64,  'a', 8.32},
-	{"Snefru-128",              64,  'a', 7.52},
-	{"RIPEMD256",               64,  'a', 6.48},
-	{"HAVAL256,5",              64,  'a', 5.81},
-	{"HAVAL256,3",              64,  'a', 5.77},
+	{"SHA256",                  64,  'a', 45.00},
+	{"SHA3-256",                64,  'a', 12.00},
+	{"BLAKE2b-256",             64,  'a',  8.00},
+	{"BLAKE2s-256",             64,  'a',  7.00},
+	{"BLAKE3",                  64,  'a',  6.00},
+	{"Keccak-256",              64,  'a',  5.00},
+	{"GOST Hash",               64,  'a',  3.50},
+	{"Snefru-128",              64,  'a',  3.00},
+	{"RIPEMD256",               64,  'a',  2.50},
+	{"SM3",                     64,  'a',  2.00},
+	{"SHA-512/256",             64,  'a',  2.00},
+	{"HAVAL256,5",              64,  'a',  2.00},
+	{"HAVAL256,3",              64,  'a',  2.00},
 
-	{"RIPEMD320",               80,  'a', 100},
+	{"RIPEMD320",               80,  'a', 100.00},
 
-	{"SHA384",                  96,  'a', 100},
+	{"SHA384",                  96,  'a', 70.00},
+	{"SHA3-384",                96,  'a', 18.00},
+	{"BLAKE2b-384",             96,  'a', 12.00},
 
-	{"Whirlpool",               128, 'a', 80.2},
-	{"SHA512",                  128, 'a', 19.8},
+	{"SHA512",                  128, 'a', 55.00},
+	{"Whirlpool",               128, 'a', 18.00},
+	{"SHA3-512",                128, 'a', 13.00},
+	{"BLAKE2b-512",             128, 'a',  9.00},
+	{"Keccak-512",              128, 'a',  5.00},
 
-	{"FreeBSD nthash",          36,  'b', 100},
+	{"FreeBSD nthash",          36,  'b', 100.00},
 
-	{"CRYPT16",                 24,  'c', 100},
+	{"CRYPT16",                 24,  'c', 100.00},
 
 	{"MSSQL 2005",              54,  'd', 70.16},
 	{"MSSQL 2000",              94,  'd', 29.84},
-	{"MSSQL 2012+",             142, 'd', 100},
 
-	{"DES Crypt",               13,  'e', 100},
+	{"DES Crypt",               13,  'e', 100.00},
 };
 
 #define NHASHES (sizeof(hashes) / sizeof(hashes[0]))
@@ -223,12 +236,14 @@ definite(const char *string, size_t length, int co)
 		}
 	}
 
-	if (length == 41 && string[0] == '*' && is_hex_str(string + 1, 40))
-		dprint("MySQL 4.1+ / MariaDB", co);
-	else if (length == 35 && starts_with(string, "md5") && is_hex_str(string + 3, 32))
-		dprint("PostgreSQL MD5", co);
-	else if (length == 65 && string[32] == ':')
+	if (length == 65 && string[32] == ':')
 		dprint("MD5 Joomla (pass:salt)", co);
+	else if (length == 41 && string[0] == '*' && is_hex_string(string + 1, 40))
+		dprint("MySQL 4.1+ (mysql_native_password)", co);
+	else if (length == 35 && starts_with(string, "md5") && is_hex_string(string + 3, 32))
+		dprint("MD5 (PostgreSQL)", co);
+	else if (length == 142 && starts_with(string, "0x0200") && is_hex_string(string + 2, 140))
+		dprint("MSSQL 2012+", co);
 	else if (string[length - 1] == '=')
 		dprint("Base64 or Base32", co);
 }
@@ -243,8 +258,9 @@ list(void)
 	for (size_t i = 0; i < NDEFINITE; i++) {
 		puts(definite_prefixes[i].name);
 	}
-	puts("MySQL 4.1+ / MariaDB");
-	puts("PostgreSQL MD5");
 	puts("MD5 Joomla (pass:salt)");
+	puts("MySQL 4.1+ (mysql_native_password)");
+	puts("MD5 (PostgreSQL)");
+	puts("MSSQL 2012+");
 	puts("Base64 or Base32");
 }

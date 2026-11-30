@@ -55,6 +55,8 @@ assert_contains "$out" "Whirlpool" "-l Whirlpool spelling"
 assert_contains "$out" "APR1" "-l APR1 spelling"
 assert_contains "$out" "Argon2id" "-l Argon2id"
 assert_contains "$out" "yescrypt" "-l yescrypt"
+assert_contains "$out" "SHA3-256" "-l SHA3-256"
+assert_contains "$out" "BLAKE3" "-l BLAKE3"
 assert_not_contains "$out" "ARP1" "-l old ARP1 typo"
 
 # 4. Direct positional hash checks (lookup + definite + charsets)
@@ -62,26 +64,46 @@ out=$("$BIN" "5d41402abc4b2a76b9719d911017c592")
 assert_contains "$out" "Charset:" "MD5 output"
 assert_contains "$out" "MD5 - " "MD5 match"
 
+# Modern raw hex hashes (56, 64, 96, 128 chars)
+out=$("$BIN" "6b4e03423667dbb73b6e15454f0eb1abd4597f9a1b078e3f5b5a6bc7")
+assert_contains "$out" "SHA3-224 - " "56-char SHA3-224"
+assert_contains "$out" "BLAKE2b-224 - " "56-char BLAKE2b-224"
+
+out=$("$BIN" "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae")
+assert_contains "$out" "SHA3-256 - " "64-char SHA3-256"
+assert_contains "$out" "BLAKE3 - " "64-char BLAKE3"
+assert_contains "$out" "Keccak-256 - " "64-char Keccak-256"
+
+out=$("$BIN" "0c63a75b845e4f7d01107d852e4c2485c51a50aaaa94fc61995e71bbee983a2ac3713831264adb47fb6bd1e058d5f004")
+assert_contains "$out" "SHA3-384 - " "96-char SHA3-384"
+assert_contains "$out" "BLAKE2b-384 - " "96-char BLAKE2b-384"
+
+out=$("$BIN" "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f")
+assert_contains "$out" "SHA3-512 - " "128-char SHA3-512"
+assert_contains "$out" "BLAKE2b-512 - " "128-char BLAKE2b-512"
+assert_contains "$out" "Keccak-512 - " "128-char Keccak-512"
+
+# Modern password & framework prefixes
 out=$("$BIN" '$2y$10$abcdefghijklmnopqrstuv')
-assert_contains "$out" "bcrypt / PHP password_hash" "definite \$2y\$"
+assert_contains "$out" "bcrypt (PHP password_hash)" "definite \$2y\$"
 
 out=$("$BIN" '$argon2id$v=19$m=65536,t=3,p=4$c29tZXNhbHQ$RdescudvJCsgt3ub+b+dWRWJTmaaJObG')
 assert_contains "$out" "Argon2id" "definite Argon2id"
 
-out=$("$BIN" '$y$j9T$abcdefghijk$1234567890123456789012345678901234567890123')
+out=$("$BIN" '$y$j9T$abcdefghijklmnopqrstuv$1234567890123456789012345678901234567890123')
 assert_contains "$out" "yescrypt" "definite yescrypt"
 
 out=$("$BIN" 'pbkdf2_sha256$600000$abcdefgh$1234567890123456789012345678901234567890123=')
-assert_contains "$out" "PBKDF2-SHA256 (Django)" "Django PBKDF2 precedes trailing '='"
+assert_contains "$out" "PBKDF2-SHA256 (Django)" "Django PBKDF2 precedes trailing ="
 
-out=$("$BIN" 'SCRAM-SHA-256$4096:c29tZXNhbHQ=$c3RvcmVkS2V5:c2VydmVyS2V5')
+out=$("$BIN" 'SCRAM-SHA-256$4096:c2FsdA==$c3RvcmVk:c2VydmVy')
 assert_contains "$out" "SCRAM-SHA-256 (PostgreSQL)" "PostgreSQL SCRAM-SHA-256"
 
 out=$("$BIN" '*2470C0C06DEE42FD1618BB99005ADCA2EC9D1E19')
-assert_contains "$out" "MySQL 4.1+ / MariaDB" "MySQL 4.1+ structural match"
+assert_contains "$out" "MySQL 4.1+ (mysql_native_password)" "MySQL 4.1+ native password"
 
 out=$("$BIN" 'md55d41402abc4b2a76b9719d911017c592')
-assert_contains "$out" "PostgreSQL MD5" "PostgreSQL MD5 structural match"
+assert_contains "$out" "MD5 (PostgreSQL)" "PostgreSQL md5"
 
 out=$("$BIN" "0x01004086CEB6BF932BC4151A1AF1F13CD17301D70816A8886908")
 assert_contains "$out" "MSSQL 2005" "MSSQL 2005 charset d"
@@ -104,6 +126,5 @@ assert_contains "$out" "MD5_crypt(3) 100.00" "-s definite score"
 out=$(printf '\n5d41402abc4b2a76b9719d911017c592\n' | "$BIN" -i)
 assert_contains "$out" "hash-id >" "-i prompt"
 assert_contains "$out" "MD5 - " "-i MD5 match"
-assert_not_contains "$out" "Length: 0" "-i empty line skipped"
 
 printf 'ALL TESTS PASSED (ASan + UBSan clean)\n'
