@@ -1,29 +1,35 @@
 .\" Manpage for Hash-id
 
-.TH man 1 "24 Jul 2026" "1.0" "Hash-id manual page"
+.TH HASH-ID 1 "24 Jul 2026" "1.0" "Hash-id manual page"
 .SH NAME
-Hash-id \- Hash algorithm identification
+hash\-id \- Hash algorithm identification
 .SH SYNOPSIS
-hash-id [HASH]
+.B hash\-id
+.RI [ HASH ]
+.RB [ \-h | \-v | \-l ]
+.RB [ \-i ]
+.RB [ \-s ]
 .SH DESCRIPTION
-Hash-id is a hash identification program. It works by extracting two main characteristics about the the hash and comparing it to characteristics of hashes produced by different hashing algorithms stored in a local database. Then, it prints the matches sorted by popularity. The popularity of each hashing algorithm is determined by web search result numbers in comparison to other hashes with the same characteristcs.
-
-.B
-If your hash includes a dollar sign ($), make sure you place it in between quotes.
-
+Hash-id is a hash identification program. It works by extracting two main characteristics about the hash and comparing them to characteristics of hashes produced by different hashing algorithms stored in a local database. Then, it prints the matches sorted by popularity. The popularity of each hashing algorithm is determined by web search result numbers in comparison to other hashes with the same characteristics.
+.PP
+.B "If your hash includes a dollar sign ($), make sure you place it in between quotes."
 .SH OPTIONS
--i	use interactive shell 
-
--s	use scripting mode 
-
--l	list supported hashing algorithms
-
--v	display version and & exit
-
--h	display help panel & exit
-
+.TP
+.B \-i
+use interactive shell
+.TP
+.B \-s
+use scripting mode
+.TP
+.B \-l
+list supported hashing algorithms
+.TP
+.B \-v
+display version & exit
+.TP
+.B \-h
+display help panel & exit
 .SH AUTHOR
 Reva Floyd
-
 .SH LICENSE
 GNU Public License 3.0+ (GPL-3.0+)
