@@ -66,7 +66,7 @@ definite(const char string[], int length, int co)
 		dprint("phpBB", co);
 	else if (starts_with(string, "sha1$"))
 		dprint("SHA1 Django", co);
-	else if (length == 65 && string[32] == ':')
+	else if (length == 65 && string == ':')
 		dprint("MD5 Joomla (pass:salt)", co);
 	else if (starts_with(string, "$2y$"))
 		dprint("PHP password_hash", co);
@@ -75,14 +75,15 @@ definite(const char string[], int length, int co)
 static const char *
 charset(const char string[])
 {
+	/* Check structured prefixes ('$', '0x0') before broad character classes */
 	if (strchr(string, '$') != NULL)
 		return "b";
-	else if (strchr(string, '/') != NULL)
-		return "c";
 	else if (starts_with(string, "0x0"))
 		return "d";
 	else if (hasUpper(string) == 1)
 		return "e";
+	else if (strchr(string, '/') != NULL)
+		return "c";
 	else
 		return "a";
 }
@@ -125,17 +126,17 @@ main(int argc, char *argv[])
 {
 	if (argc == 1) {
 		banner();
-		printf("Usage: %s [HASH] [-h|-v|-l] [-i] [-s]\n", argv[0]);
+		printf("Usage: %s [HASH] [-h|-v|-l] [-i] [-s]\n", argv);
 		return EXIT_FAILURE;
 	}
 
-	if (strcmp(argv[1], "-h") == 0 || strcmp(argv[1], "--help") == 0) {
+	if (strcmp(argv, "-h") == 0 || strcmp(argv, "--help") == 0) {
 		banner();
-		help(argv[0]);
-	} else if (strcmp(argv[1], "-l") == 0) {
+		help(argv);
+	} else if (strcmp(argv, "-l") == 0) {
 		banner();
 		list();
-	} else if (strcmp(argv[1], "-i") == 0) {
+	} else if (strcmp(argv, "-i") == 0) {
 		banner();
 		using_history();
 		rl_bind_key('\t', rl_complete);
@@ -148,18 +149,18 @@ main(int argc, char *argv[])
 			printf("--------------------------\n");
 			free(hash);
 		}
-	} else if (strcmp(argv[1], "-s") == 0) {
+	} else if (strcmp(argv, "-s") == 0) {
 		char buffer[BUFFER_SIZE];
 		while (fgets(buffer, sizeof(buffer), stdin) != NULL) {
 			/* strcspn handles empty lines and CRLF, unlike strtok */
 			buffer[strcspn(buffer, "\r\n")] = '\0';
 			driver(buffer, 1);
 		}
-	} else if (strcmp(argv[1], "-v") == 0) {
+	} else if (strcmp(argv, "-v") == 0) {
 		printf("hash-id-v%s\n", VERSION);
 	} else {
 		banner();
-		driver(argv[1], 0);
+		driver(argv, 0);
 	}
 
 	return EXIT_SUCCESS;
